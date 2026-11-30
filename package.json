@@ -1,0 +1,25 @@
+{
+  "name": "alma-daily-sales-assistant",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "tsx --test tests/unit.test.ts",
+    "test:db": "./tests/db.sh",
+    "preview": "npm run build && npx serve dist"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1",
+    "pdf-lib": "1.17.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-icons": "5.7.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.12"
+  }
+}

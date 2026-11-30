@@ -1,0 +1,5 @@
+[functions.tendepay-webhook]
+verify_jwt = false   # protected by the x-alma-secret header instead
+
+[functions.parse-report]
+verify_jwt = true
