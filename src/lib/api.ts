@@ -34,6 +34,12 @@ function store(b: any, email: string) {
 export async function signIn(email: string, password: string) {
   store(await request('/auth/v1/token?grant_type=password', { method: 'POST', body: JSON.stringify({ email, password }) }), email);
 }
+/** Returns true if signed in straight away, false if the email must be confirmed first. */
+export async function signUp(email: string, password: string) {
+  const b = await request(`/auth/v1/signup?redirect_to=${encodeURIComponent(location.origin)}`, { method: 'POST', body: JSON.stringify({ email, password }) });
+  if (b?.access_token) { store(b, email); return true; }
+  return false;
+}
 export function signOut() { session = null; write(SES, null); }
 let refreshing: Promise<void> | null = null;
 async function token() {

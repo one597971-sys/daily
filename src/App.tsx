@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { LuLayoutDashboard, LuShoppingCart, LuWallet, LuArrowLeftRight, LuPackage, LuUsers, LuMilk, LuTrendingUp, LuHistory, LuDownload, LuSparkles, LuSettings, LuMenu, LuX, LuLogOut, LuRefreshCw } from 'react-icons/lu';
-import { rpc, getConfig, setConfig, getEmail, signIn, signOut, clearConfig, builtIn } from './lib/api';
+import { rpc, getConfig, setConfig, getEmail, signIn, signUp, signOut, clearConfig, builtIn } from './lib/api';
 import { Ctx, type App as AppState } from './ui/context';
 import { Field, Form } from './ui/kit';
 import Dashboard from './pages/Dashboard';
@@ -31,12 +31,17 @@ function Setup({ done }: { done: () => void }) {
     </Form></Centered>;
 }
 function Login({ done }: { done: () => void }) {
-  const [email, setEmail] = useState(''), [password, setPassword] = useState('');
-  return <Centered><p className="mb-4 text-sm text-neutral-600">Sign in to continue.</p>
-    <Form submit="Sign in" done="Welcome" className="space-y-3" onSubmit={async () => { await signIn(email, password); done(); }}>
+  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [create, setCreate] = useState(false), [sent, setSent] = useState(false);
+  return <Centered><p className="mb-4 text-sm text-neutral-600">{create ? 'Create your account. An administrator must activate it before it can see anything.' : 'Sign in to continue.'}</p>
+    {sent && <div className="notice-ok mb-3">Check your email and tap the confirmation link, then sign in here.</div>}
+    <Form key={String(create)} submit={create ? 'Create account' : 'Sign in'} done={create ? 'Account request sent' : 'Welcome'} className="space-y-3" onSubmit={async () => {
+      if (!create) { await signIn(email, password); done(); return; }
+      if (await signUp(email, password)) done(); else { setSent(true); setCreate(false); setPassword(''); }
+    }}>
       <Field label="Email"><input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-      <Field label="Password"><input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+      <Field label={create ? 'Password (at least 8 characters)' : 'Password'}><input className="input" type="password" autoComplete={create ? 'new-password' : 'current-password'} minLength={create ? 8 : undefined} required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
     </Form>
+    <button className="mt-4 block text-sm font-medium text-emerald-800 underline" onClick={() => { setCreate(!create); setSent(false); }}>{create ? 'I already have an account' : 'Create account'}</button>
     {!builtIn && <button className="mt-3 text-xs underline" onClick={() => { clearConfig(); done(); }}>Change database connection</button>}</Centered>;
 }
 
