@@ -1,1 +1,1 @@
-{ "buildCommand": "npm run build", "outputDirectory": "dist", "framework": null }
+{ "buildCommand": "npm install --no-save pg@8 && node scripts/db-setup.mjs && npm run build", "outputDirectory": "dist", "framework": null }
