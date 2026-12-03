@@ -40,6 +40,23 @@ export async function signUp(email: string, password: string) {
   if (b?.access_token) { store(b, email); return true; }
   return false;
 }
+/** Emails a password-reset link that returns to this site. */
+export async function requestReset(email: string) {
+  await request(`/auth/v1/recover?redirect_to=${encodeURIComponent(location.origin)}`, { method: 'POST', body: JSON.stringify({ email }) });
+}
+/** Reads a recovery link's tokens from the address bar (and clears them). */
+export function takeRecovery(): { access_token: string; refresh_token: string; expires_in: number } | null {
+  const h = new URLSearchParams(location.hash.replace(/^#\/?/, '').replace(/^\?/, ''));
+  if (h.get('type') !== 'recovery' || !h.get('access_token')) return null;
+  const r = { access_token: h.get('access_token')!, refresh_token: h.get('refresh_token') ?? '', expires_in: Number(h.get('expires_in') ?? 3600) };
+  history.replaceState(null, '', location.pathname);
+  return r;
+}
+/** Sets a new password using a recovery token, then signs in. */
+export async function setNewPassword(r: { access_token: string; refresh_token: string; expires_in: number }, password: string) {
+  const u = await request('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password }) }, r.access_token);
+  store(r, u?.email ?? '');
+}
 export function signOut() { session = null; write(SES, null); }
 let refreshing: Promise<void> | null = null;
 async function token() {

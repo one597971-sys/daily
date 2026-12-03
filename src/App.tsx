@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { LuLayoutDashboard, LuShoppingCart, LuWallet, LuArrowLeftRight, LuPackage, LuUsers, LuMilk, LuTrendingUp, LuHistory, LuDownload, LuSparkles, LuSettings, LuMenu, LuX, LuLogOut, LuRefreshCw } from 'react-icons/lu';
-import { rpc, getConfig, setConfig, getEmail, signIn, signUp, signOut, clearConfig, builtIn } from './lib/api';
+import { rpc, getConfig, setConfig, getEmail, signIn, signUp, signOut, requestReset, takeRecovery, setNewPassword, clearConfig, builtIn } from './lib/api';
 import { Ctx, type App as AppState } from './ui/context';
 import { Field, Form } from './ui/kit';
 import Dashboard from './pages/Dashboard';
@@ -30,6 +30,14 @@ function Setup({ done }: { done: () => void }) {
       <Field label="Anon / publishable key (never the secret key)"><input className="input" required value={key} onChange={(e) => setKey(e.target.value)} /></Field>
     </Form></Centered>;
 }
+const recovery = takeRecovery();
+function NewPassword({ done }: { done: () => void }) {
+  const [password, setPassword] = useState('');
+  return <Centered><p className="mb-4 text-sm text-neutral-600">Choose a new password.</p>
+    <Form submit="Save password" done="Password changed" className="space-y-3" onSubmit={async () => { await setNewPassword(recovery!, password); done(); }}>
+      <Field label="New password (at least 8 characters)"><input className="input" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+    </Form></Centered>;
+}
 function Login({ done }: { done: () => void }) {
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [create, setCreate] = useState(false), [sent, setSent] = useState(false);
   return <Centered><p className="mb-4 text-sm text-neutral-600">{create ? 'Create your account. An administrator must activate it before it can see anything.' : 'Sign in to continue.'}</p>
@@ -41,6 +49,10 @@ function Login({ done }: { done: () => void }) {
       <Field label="Email"><input className="input" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label={create ? 'Password (at least 8 characters)' : 'Password'}><input className="input" type="password" autoComplete={create ? 'new-password' : 'current-password'} minLength={create ? 8 : undefined} required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
     </Form>
+    {!create && <button className="mt-4 block text-sm font-medium text-emerald-800 underline" onClick={async () => {
+      if (!email) { setSent(false); alert('Type your email above first, then tap Forgot password.'); return; }
+      try { await requestReset(email); alert('If that email has an account, a reset link is on its way. Open it on this phone.'); } catch (e) { alert((e as Error).message); }
+    }}>Forgot password?</button>}
     <button className="mt-4 block text-sm font-medium text-emerald-800 underline" onClick={() => { setCreate(!create); setSent(false); }}>{create ? 'I already have an account' : 'Create account'}</button>
     {!builtIn && <button className="mt-3 text-xs underline" onClick={() => { clearConfig(); done(); }}>Change database connection</button>}</Centered>;
 }
@@ -61,6 +73,7 @@ export default function App() {
   const logout = () => { signOut(); setBoot(null); setError(''); rerender(); };
 
   if (!getConfig()) return <Setup done={rerender} />;
+  if (recovery && !getEmail()) return <NewPassword done={rerender} />;
   if (!getEmail()) return <Login done={rerender} />;
   if (!boot) return <Centered>{error ? <><div className="notice-bad my-3">{error}</div><button className="btn mr-2" onClick={load}>Try again</button><button className="btn-light" onClick={logout}>Sign out</button></> : <p className="py-4">Loading…</p>}</Centered>;
   if (!boot.role) return <Centered><p className="my-3 text-sm">Your account is waiting for an administrator to activate it.</p><button className="btn mr-2" onClick={load}>Check again</button><button className="btn-light" onClick={logout}>Sign out</button></Centered>;
